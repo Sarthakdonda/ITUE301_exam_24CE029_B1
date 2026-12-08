@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useFeedback } from '../FeedbackContext.jsx';
+import Field from '../components/Field.jsx';
+import Icon from '../components/Icon.jsx';
+import { ProgressTrack, StatusPill } from '../components/Status.jsx';
 
 const emptyForm = { name: '', email: '', phone: '', password: '', confirmPassword: '' };
+const features = [
+  { icon: 'wallet', title: 'Upfront pricing', text: '₹50 base + ₹20 per kg, shown before you confirm.' },
+  { icon: 'route', title: 'Status at every step', text: 'Follow each parcel from booking to doorstep.' },
+  { icon: 'shieldCheck', title: 'Private by default', text: 'Only you can see and cancel your shipments.' }
+];
 function validate(form, mode) {
   const errors = {};
   if (mode === 'register') {
@@ -19,7 +27,9 @@ function validate(form, mode) {
 }
 
 export default function LoginPage() {
-  const [mode, setMode] = useState(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const [formMode, setFormMode] = useState(mode);
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
@@ -29,6 +39,8 @@ export default function LoginPage() {
   const { notify } = useFeedback();
   const navigate = useNavigate();
   const location = useLocation();
+  if (formMode !== mode) { setFormMode(mode); setForm(emptyForm); setErrors({}); setServerError(''); setShowPassword(false); }
+  const switchMode = next => { if (next !== mode) setSearchParams(next === 'register' ? { mode: 'register' } : {}, { replace: true, state: location.state }); };
   const setField = (key, value) => { setForm(current => ({ ...current, [key]: value })); setErrors(current => ({ ...current, [key]: '' })); setServerError(''); };
   async function submit(event) {
     event.preventDefault();
@@ -45,14 +57,49 @@ export default function LoginPage() {
     } catch (err) { setServerError(err.message); notify(err.message, 'error'); }
     finally { setBusy(false); }
   }
-  return <div className="auth-layout"><div className="hero"><span className="eyebrow">FAST, CLEAR, CONNECTED</span><h1>Every parcel has a story. Follow yours.</h1><p>Book deliveries, track progress, and keep every handoff in view.</p><div className="hero-art"><span>●</span><div className="route-line"/><span>📦</span><div className="route-line"/><span>⌖</span></div></div>
-    <section className="form-panel"><span className="eyebrow">WELCOME TO SWIFTPARCEL</span><h2>{mode === 'login' ? 'Sign in' : 'Create account'}</h2><p className="muted">{mode === 'login' ? 'Enter your account details to continue.' : 'Start booking your parcels in minutes.'}</p>
-      <form onSubmit={submit} noValidate>{mode === 'register' && <><label>Name<input autoComplete="name" value={form.name} maxLength={60} onChange={e => setField('name', e.target.value.replace(/[^\p{L} ]/gu, ''))} placeholder="Your full name" className={errors.name ? 'invalid' : ''}/>{errors.name && <small className="field-error">{errors.name}</small>}</label>
-        <label>Mobile number<input inputMode="numeric" autoComplete="tel" value={form.phone} maxLength={10} onChange={e => setField('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10 digit number" className={errors.phone ? 'invalid' : ''}/><span className="field-hint">{form.phone.length}/10 digits</span>{errors.phone && <small className="field-error">{errors.phone}</small>}</label></>}
-      <label>Email<input type="email" autoComplete="email" value={form.email} onChange={e => setField('email', e.target.value)} placeholder="you@example.com" className={errors.email ? 'invalid' : ''}/>{errors.email && <small className="field-error">{errors.email}</small>}</label>
-      <div className={mode === 'register' ? 'password-row' : ''}><label>Password<div className="password-input"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={e => setField('password', e.target.value)} placeholder="Enter password" className={errors.password ? 'invalid' : ''}/></div>{errors.password && <small className="field-error">{errors.password}</small>}</label>
-      {mode === 'register' && <label>Confirm password<input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={form.confirmPassword} onChange={e => setField('confirmPassword', e.target.value)} placeholder="Repeat password" className={errors.confirmPassword ? 'invalid' : ''}/>{errors.confirmPassword && <small className="field-error">{errors.confirmPassword}</small>}</label>}</div>
-      <label className="check-label"><input type="checkbox" checked={showPassword} onChange={e => setShowPassword(e.target.checked)}/>Show password</label>
-      {serverError && <p className="error" role="alert">{serverError}</p>}<button className="primary" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button></form>
-      <button className="switch" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setErrors({}); setServerError(''); setForm(emptyForm); setShowPassword(false); }}>{mode === 'login' ? 'New here? Create an account' : 'Have an account? Sign in'}</button></section></div>;
+  const passwordToggle = <button type="button" className="field-action" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}><Icon name={showPassword ? 'eyeOff' : 'eye'} size={18}/></button>;
+  return <div className="auth">
+    <aside className="auth-hero">
+      <div className="auth-hero-inner">
+        <span className="hero-badge"><span className="hero-badge-dot"/>FAST, CLEAR, CONNECTED</span>
+        <h1>Every parcel has a story. <span>Follow yours.</span></h1>
+        <p className="hero-lead">Book deliveries, track progress, and keep every handoff in view.</p>
+        <ul className="hero-features">{features.map(feature => <li key={feature.title}><span className="hero-feature-icon"><Icon name={feature.icon} size={18}/></span><div className="hero-feature-text"><strong>{feature.title}</strong><span>{feature.text}</span></div></li>)}</ul>
+        <div className="hero-preview" aria-hidden="true">
+          <div className="preview-head"><div><span className="preview-label">Tracking preview</span><strong>SP1796 •••• 3058</strong></div><StatusPill status="out-for-delivery"/></div>
+          <div className="preview-route"><div><small>From</small><b>Anand</b></div><span className="preview-line"><span className="preview-truck"><Icon name="truck" size={15}/></span></span><div className="to"><small>To</small><b>Surat</b></div></div>
+          <ProgressTrack status="out-for-delivery"/>
+        </div>
+      </div>
+    </aside>
+    <section className="auth-panel">
+      <div className="auth-card">
+        <span className="eyebrow">WELCOME TO SWIFTPARCEL</span>
+        <h2>{mode === 'login' ? 'Sign in to your account' : 'Create your account'}</h2>
+        <p className="muted">{mode === 'login' ? 'Enter your account details to continue.' : 'Start booking your parcels in minutes.'}</p>
+        <div className="segmented" data-active={mode}>
+          <span className="segmented-thumb" aria-hidden="true"/>
+          <button type="button" aria-pressed={mode === 'login'} onClick={() => switchMode('login')}>Sign in</button>
+          <button type="button" aria-pressed={mode === 'register'} onClick={() => switchMode('register')}>Create account</button>
+        </div>
+        <form className="auth-form" onSubmit={submit} noValidate>
+          {mode === 'register' && <>
+            <Field label="Full name" icon="user" error={errors.name}><input autoComplete="name" value={form.name} maxLength={60} onChange={e => setField('name', e.target.value.replace(/[^\p{L} ]/gu, ''))} placeholder="Your full name"/></Field>
+            <Field label="Mobile number" icon="phone" error={errors.phone} hint={`${form.phone.length}/10 digits`}><input inputMode="numeric" autoComplete="tel" value={form.phone} maxLength={10} onChange={e => setField('phone', e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10 digit number"/></Field>
+          </>}
+          <Field label="Email address" icon="mail" error={errors.email}><input type="email" autoComplete="email" value={form.email} onChange={e => setField('email', e.target.value)} placeholder="you@example.com"/></Field>
+          <div className={mode === 'register' ? 'field-row' : 'field-stack'}>
+            <Field label="Password" icon="lock" error={errors.password} trailing={passwordToggle}><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={e => setField('password', e.target.value)} placeholder={mode === 'login' ? 'Enter password' : 'Min. 8 characters'}/></Field>
+            {mode === 'register' && <Field label="Confirm password" icon="lock" error={errors.confirmPassword}><input type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={form.confirmPassword} onChange={e => setField('confirmPassword', e.target.value)} placeholder="Repeat password"/></Field>}
+          </div>
+          {serverError && <div className="alert alert-error" role="alert"><Icon name="alert" size={18}/><span>{serverError}</span></div>}
+          <button className="btn btn-primary btn-lg btn-block" disabled={busy}>{busy ? <><span className="spinner"/>Please wait…</> : <>{mode === 'login' ? 'Sign in' : 'Create account'}<Icon name="arrowRight" size={18}/></>}</button>
+        </form>
+        <p className="auth-foot">{mode === 'login'
+          ? <>New to SwiftParcel? <button type="button" className="link-btn" onClick={() => switchMode('register')}>Create an account</button></>
+          : <>Already have an account? <button type="button" className="link-btn" onClick={() => switchMode('login')}>Sign in</button></>}</p>
+        {mode === 'login' && <p className="auth-note"><Icon name="shield" size={14}/>Agents and admins use this same sign-in.</p>}
+      </div>
+    </section>
+  </div>;
 }

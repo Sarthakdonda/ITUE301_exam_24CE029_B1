@@ -12,7 +12,15 @@ if (!MONGODB_URI || !JWT_SECRET || JWT_SECRET.length < 32) {
 }
 
 try {
-  await mongoose.connect(MONGODB_URI);
+  let connected = false;
+  for (let attempt = 1; attempt <= 4 && !connected; attempt++) {
+    try { await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 }); connected = true; }
+    catch (error) {
+      if (attempt === 4) throw error;
+      console.warn(`MongoDB connection attempt ${attempt} failed; retrying…`);
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
   registerNotificationListener();
   app.listen(Number(process.env.PORT) || 5000, () => console.log(`SwiftParcel API listening on port ${process.env.PORT || 5000}`));
 } catch (error) {

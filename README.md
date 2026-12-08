@@ -12,7 +12,7 @@ Courier booking and tracking practical built with React/Vite, Express, MongoDB/M
 
 On PowerShell installations that block `npm.ps1`, use `npm.cmd` in the commands above.
 
-To create the one admin account, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) in the ignored `backend/.env`, then run `npm run create-admin -w backend`. Re-running this updates that same admin's password. A partial unique index on `Customer.role` allows only one admin record. The admin dashboard is at `/agent`; select a pickup hub to see its parcels and move statuses forward. Customers see changes on the next automatic refresh (every 10 seconds).
+To create the one admin account, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) in the ignored `backend/.env`, then run `npm run create-admin -w backend`. Re-running this updates that same admin's password. A partial unique index on `Customer.role` allows only one admin record. The admin dashboard is at `/agent`; select a pickup hub to see its parcels and move statuses forward, or use **Add pickup point** to create another operational hub. Customers see new pickup points on their next page load and parcel status changes on the next automatic refresh (every 10 seconds).
 
 `npm run build` builds the frontend. `npm test` runs the backend logic checks. Never commit either real `.env` file.
 
@@ -25,6 +25,7 @@ Register creates only a customer account, even if a role is sent. Name is limite
 | POST | `/api/auth/register` | Public | Register customer |
 | POST | `/api/auth/login` | Public | Login, one hour JWT |
 | GET | `/api/hubs` | Public | List hubs, 60 second cache |
+| POST | `/api/hubs` | Admin | Add an operational pickup point |
 | PATCH | `/api/hubs/:id` | Agent/Admin | Set `isOperational` |
 | POST | `/api/parcels` | Customer | Book parcel |
 | GET | `/api/parcels/my` | Customer | List own parcels |
@@ -42,10 +43,10 @@ AgentPanel is imported with `React.lazy` and `Suspense`. Record the main bundle 
 
 | Build | Main JS size |
 |---|---:|
-| Before lazy loading (eager import) | 279.45 kB (88.58 kB gzip) |
+| Before lazy loading (eager import) | 282.13 kB (89.21 kB gzip) |
 | After lazy loading | 277.06 kB (88.22 kB gzip) |
 
-The lazy build also creates a 3.63 kB AgentPanel chunk (1.62 kB gzip). Its code downloads only on navigation to `/agent`.
+The lazy build also creates a 6.29 kB AgentPanel chunk (2.49 kB gzip). Its code downloads only on navigation to `/agent`.
 
 The live integration client made three GET `/api/hubs` requests immediately after agent hub updates (MISS), each followed by an immediate repeat (HIT). These are client wall-clock times from Node `fetch`, not Postman measurements. `X-Cache` identified every response.
 
