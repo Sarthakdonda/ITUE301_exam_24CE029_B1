@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.log
+coverage/
+repaired-temp.pdf
+.edge-*/
+.chrome-capture*/
+login-capture.png
+evidence/
